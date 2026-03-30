@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - ERP PO System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#">ERP PO System</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link active" href="dashboard.html">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="vendors.html">Vendors</a></li>
+                    <li class="nav-item"><a class="nav-link" href="products.html">Products</a></li>
+                </ul>
+                <button class="btn btn-outline-light btn-sm" onclick="Auth.logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Purchase Orders</h2>
+            <a href="create_po.html" class="btn btn-primary">Create New PO</a>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Ref No</th>
+                                <th>Vendor</th>
+                                <th>Subtotal</th>
+                                <th>Tax (5%)</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="po-table-body">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        async function loadOrders() {
+            try {
+                const orders = await API.getOrders();
+                const tbody = document.getElementById('po-table-body');
+                
+                if (Array.isArray(orders)) {
+                    tbody.innerHTML = orders.map(order => `
+                        <tr>
+                            <td><strong>${order.reference_no}</strong></td>
+                            <td>Vendor #${order.vendor_id}</td>
+                            <td>$${order.subtotal.toFixed(2)}</td>
+                            <td>$${order.tax_amount.toFixed(2)}</td>
+                            <td>$${order.total_amount.toFixed(2)}</td>
+                            <td><span class="badge ${order.status.toLowerCase() === 'pending' ? 'bg-warning text-dark' : 'bg-secondary'}">${order.status}</span></td>
+                            <td>${new Date(order.created_at).toLocaleDateString()}</td>
+                            <td>
+                                ${order.status.toLowerCase() === 'pending' ? `<button class="btn btn-sm btn-outline-danger" onclick="deletePO(${order.po_id})">Delete</button>` : ''}
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center">No orders found or error loading data.</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading orders:', error);
+            }
+        }
+
+        async function deletePO(poId) {
+            if (confirm("Are you sure you want to delete this Pending Purchase Order?")) {
+                try {
+                    await API.deleteOrder(poId);
+                    await loadOrders();
+                } catch (error) {
+                    alert("Error deleting order: " + (error.message || "Unknown error"));
+                }
+            }
+        }
+
+        loadOrders();
+    </script>
+</body>
+</html>
